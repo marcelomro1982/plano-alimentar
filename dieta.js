@@ -125,3 +125,19 @@ const PLANO = [
 
 const DIAS_CURTO = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const DIAS_LONGO = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
+
+// Texto da notificação de cada refeição (usado pelo app e pelo envio automático do GitHub)
+function notificacaoDaRefeicao(r, data) {
+  return {
+    title: "🍽️ " + r.nome + " · " + r.hora,
+    options: {
+      body: "Hora da refeição! " + r.itens.map(b => b[0]).slice(0, 3).join(" • "),
+      icon: "icon-192.png",
+      badge: "icon-192.png",
+      tag: "refeicao-" + data + "-" + r.id,
+      data: { url: "./" }
+    }
+  };
+}
+
+if (typeof module !== "undefined") module.exports = { PLANO, notificacaoDaRefeicao };
