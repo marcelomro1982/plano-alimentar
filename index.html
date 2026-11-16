@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1ECA72">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Plano Alimentar">
+<title>Plano Alimentar</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --verde: #1ECA72;
+    --verde-escuro: #17A85E;
+    --verde-texto: #2DB87E;
+    --fundo: #EEF0F0;
+    --card: #FFFFFF;
+    --texto: #2B2B2B;
+    --texto-suave: #6B6F72;
+    --linha: #E2E5E6;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--fundo);
+    color: var(--texto);
+    font-size: 15px;
+    overscroll-behavior-y: none;
+  }
+
+  /* Cabeçalho */
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--verde);
+    color: #fff;
+    padding-top: env(safe-area-inset-top);
+  }
+  .barra {
+    height: 52px; display: flex; align-items: center; justify-content: center; position: relative;
+  }
+  .barra h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: .2px; }
+  .voltar {
+    position: absolute; left: 6px; top: 50%; transform: translateY(-50%);
+    background: none; border: 0; color: #fff; width: 44px; height: 44px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .voltar[hidden] { display: none; }
+
+  /* Abas dos dias */
+  .abas {
+    display: flex; background: #fff; border-bottom: 1px solid var(--linha);
+  }
+  .abas[hidden] { display: none; }
+  .aba {
+    flex: 1; background: none; border: 0; padding: 14px 0 12px; font-size: 13px;
+    color: var(--texto); cursor: pointer; position: relative; font-family: inherit;
+  }
+  .aba.ativa { color: var(--verde-texto); font-weight: 600; }
+  .aba.ativa::after {
+    content: ""; position: absolute; left: 8%; right: 8%; bottom: -1px; height: 2px; background: var(--verde-texto);
+  }
+  .aba.hoje::before {
+    content: ""; position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+    width: 4px; height: 4px; border-radius: 50%; background: var(--verde);
+  }
+
+  main { padding: 0 16px calc(32px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; }
+
+  .topo { display: flex; justify-content: space-between; align-items: center; margin: 22px 0 18px; }
+  .topo h2 { margin: 0; font-size: 18px; color: var(--verde-texto); font-weight: 600; }
+  .link { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--texto); text-decoration: underline; cursor: pointer; }
+
+  .progresso { font-size: 12px; color: var(--texto-suave); margin: -8px 0 16px; }
+
+  /* Refeição */
+  .refeicao { margin-bottom: 20px; }
+  .refeicao .nome { font-weight: 700; font-size: 15px; }
+  .refeicao .hora { font-size: 14px; color: var(--texto); margin-bottom: 10px; }
+  .card {
+    background: var(--card); border-radius: 6px; padding: 18px 16px 6px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.05); position: relative;
+    border: 1.5px solid transparent;
+  }
+  .card.registrado { border-color: var(--verde); }
+  .bloco { margin: 0 0 20px; line-height: 1.5; font-size: 14.5px; }
+  .bloco p { margin: 0; }
+  .obs-titulo { font-weight: 700; margin-top: 8px; }
+  .obs { white-space: pre-line; line-height: 1.35; font-size: 14.5px; margin-bottom: 8px; }
+  .sub-titulo { color: var(--verde-texto); font-weight: 600; margin: 18px 0 4px; }
+
+  .btn {
+    display: block; width: 100%; border: 0; border-radius: 4px; background: var(--verde); color: #fff;
+    font: inherit; font-size: 13.5px; padding: 11px 10px; margin: 6px 0 4px; cursor: pointer;
+    transition: background .15s;
+  }
+  .btn:active { background: var(--verde-escuro); }
+  .btn.feito { background: #fff; color: var(--verde-escuro); box-shadow: inset 0 0 0 1.5px var(--verde); font-weight: 600; }
+
+  .seta {
+    display: flex; justify-content: flex-end; padding: 2px 0 4px; color: var(--texto-suave);
+  }
+  .seta svg { transition: transform .2s; }
+
+  /* Fechado: mostra só as primeiras linhas */
+  .card.fechado { padding-bottom: 4px; cursor: pointer; }
+  .card.fechado .conteudo {
+    max-height: 4.6em; overflow: hidden;
+    -webkit-mask-image: linear-gradient(#000 70%, transparent);
+            mask-image: linear-gradient(#000 70%, transparent);
+  }
+  .card.fechado .acoes { display: none; }
+  .card.fechado .seta svg { transform: rotate(180deg); }
+  .selo {
+    position: absolute; top: 8px; right: 10px; font-size: 11px; color: var(--verde-escuro);
+    background: #E5F8EE; border-radius: 10px; padding: 2px 8px; font-weight: 600;
+  }
+
+  /* Tela de substituições */
+  .grupo-sub { margin-bottom: 22px; }
+  .grupo-sub h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .5px; color: var(--texto-suave); margin: 0 0 8px; font-weight: 600; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px);
+    background: #2B2B2B; color: #fff; padding: 10px 16px; border-radius: 20px; font-size: 13px;
+    opacity: 0; pointer-events: none; transition: all .2s; white-space: nowrap;
+  }
+  .toast.mostrar { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<header>
+  <div class="barra">
+    <button class="voltar" id="voltar" aria-label="Voltar" hidden>
+      <svg width="12" height="20" viewBox="0 0 12 20" fill="none"><path d="M10 2L2 10l8 8" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <h1 id="titulo">Plano Alimentar</h1>
+  </div>
+  <nav class="abas" id="abas"></nav>
+</header>
+
+<main id="app"></main>
+<div class="toast" id="toast"></div>
+
+<script src="dieta.js"></script>
+<script>
+(function () {
+  const app = document.getElementById("app");
+  const abasEl = document.getElementById("abas");
+  const voltarBtn = document.getElementById("voltar");
+  const tituloEl = document.getElementById("titulo");
+  const toastEl = document.getElementById("toast");
+
+  const hoje = new Date();
+  let diaAtual = hoje.getDay();
+  let tela = "plano"; // "plano" | "substituicoes"
+  const fechados = new Set(); // chaves "dia:refeicao"
+
+  // ---------- Armazenamento ----------
+  const CHAVE = "plano-alimentar:registros";
+  function lerRegistros() {
+    try { return JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch (e) { return {}; }
+  }
+  function salvarRegistros(r) {
+    try { localStorage.setItem(CHAVE, JSON.stringify(r)); } catch (e) {}
+  }
+  // Data (AAAA-MM-DD) do dia da semana escolhido, dentro da semana atual
+  function dataDoDia(dia) {
+    const d = new Date(hoje);
+    d.setDate(hoje.getDate() + (dia - hoje.getDay()));
+    const p = n => String(n).padStart(2, "0");
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  }
+
+  // ---------- Utilidades ----------
+  const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function blocos(itens) {
+    return itens.map(b => '<div class="bloco">' + b.map(l => "<p>" + esc(l) + "</p>").join("") + "</div>").join("");
+  }
+  function obs(texto) {
+    if (!texto) return "";
+    return '<div class="obs-titulo">Observação:</div><div class="obs">' + esc(texto) + "</div>";
+  }
+  const SETA = '<div class="seta"><svg width="14" height="9" viewBox="0 0 14 9"><path d="M1.5 7.5L7 2l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("mostrar");
+    clearTimeout(toast.t);
+    toast.t = setTimeout(() => toastEl.classList.remove("mostrar"), 1800);
+  }
+
+  // ---------- Abas ----------
+  function renderAbas() {
+    abasEl.innerHTML = DIAS_CURTO.map((d, i) =>
+      '<button class="aba' + (i === diaAtual ? " ativa" : "") + (i === hoje.getDay() ? " hoje" : "") +
+      '" data-dia="' + i + '" aria-label="' + DIAS_LONGO[i] + '">' + d + "</button>"
+    ).join("");
+    abasEl.hidden = tela !== "plano";
+  }
+  abasEl.addEventListener("click", e => {
+    const b = e.target.closest(".aba");
+    if (!b) return;
+    trocarDia(+b.dataset.dia);
+  });
+  function trocarDia(d) {
+    diaAtual = (d + 7) % 7;
+    renderAbas();
+    renderPlano();
+    window.scrollTo({ top: 0 });
+  }
+
+  // ---------- Tela principal ----------
+  function renderPlano() {
+    const refeicoes = PLANO[diaAtual];
+    const regs = lerRegistros()[dataDoDia(diaAtual)] || {};
+    const feitos = refeicoes.filter(r => regs[r.id]).length;
+
+    let html = '<div class="topo"><h2>Refeições</h2><button class="link" id="abrirSubs">Substituições</button></div>';
+    html += '<div class="progresso">' + DIAS_LONGO[diaAtual] + " · " + feitos + " de " + refeicoes.length + " refeições registradas</div>";
+
+    refeicoes.forEach(r => {
+      const chave = diaAtual + ":" + r.id;
+      const reg = regs[r.id];
+      const fechado = fechados.has(chave);
+      html += '<section class="refeicao">';
+      html += '<div class="nome">' + esc(r.nome) + '</div><div class="hora">' + r.hora + "</div>";
+      html += '<div class="card' + (fechado ? " fechado" : "") + (reg ? " registrado" : "") + '" data-chave="' + chave + '">';
+      if (reg && fechado) html += '<span class="selo">✓ Registrado</span>';
+      html += '<div class="conteudo">' + blocos(r.itens) + obs(r.obs);
+      html += '<div class="acoes">' + botao(r.id, "refeicao", reg, "Registrar refeição") + "</div>";
+      (r.substituicoes || []).forEach((s, i) => {
+        html += '<div class="sub-titulo">Substituição ' + (i + 1) + "</div>" + blocos(s.itens) + obs(s.obs);
+        html += '<div class="acoes">' + botao(r.id, "sub" + i, reg, "Registrar substituição") + "</div>";
+      });
+      html += "</div>" + SETA + "</div></section>";
+    });
+    app.innerHTML = html;
+  }
+
+  function botao(id, tipo, reg, rotulo) {
+    const feito = reg && reg.tipo === tipo;
+    const texto = feito ? "✓ Registrado às " + reg.hora + " · toque para desfazer" : rotulo;
+    return '<button class="btn' + (feito ? " feito" : "") + '" data-registrar="' + id + '" data-tipo="' + tipo + '">' + texto + "</button>";
+  }
+
+  app.addEventListener("click", e => {
+    if (e.target.id === "abrirSubs") { abrirSubstituicoes(); return; }
+
+    const b = e.target.closest("[data-registrar]");
+    if (b) {
+      const todos = lerRegistros();
+      const data = dataDoDia(diaAtual);
+      const dia = todos[data] || (todos[data] = {});
+      const id = b.dataset.registrar, tipo = b.dataset.tipo;
+      if (dia[id] && dia[id].tipo === tipo) {
+        delete dia[id];
+        toast("Registro removido");
+      } else {
+        const agora = new Date();
+        dia[id] = { tipo, hora: String(agora.getHours()).padStart(2, "0") + ":" + String(agora.getMinutes()).padStart(2, "0") };
+        toast(tipo === "refeicao" ? "Refeição registrada!" : "Substituição registrada!");
+        fechados.add(diaAtual + ":" + id);
+      }
+      if (!Object.keys(dia).length) delete todos[data];
+      salvarRegistros(todos);
+      renderPlano();
+      return;
+    }
+
+    const card = e.target.closest(".card");
+    if (card) {
+      const k = card.dataset.chave;
+      // No card aberto, só a setinha fecha (para permitir selecionar texto)
+      if (!card.classList.contains("fechado") && !e.target.closest(".seta")) return;
+      fechados.has(k) ? fechados.delete(k) : fechados.add(k);
+      renderPlano();
+    }
+  });
+
+  // ---------- Substituições ----------
+  function abrirSubstituicoes() {
+    tela = "substituicoes";
+    history.pushState({ tela }, "");
+    renderTela();
+  }
+  function renderSubstituicoes() {
+    const vistos = new Set();
+    let html = '<div class="topo"><h2>Opções de troca</h2></div>';
+    PLANO.forEach((refeicoes, d) => {
+      refeicoes.forEach(r => {
+        if (!r.substituicoes || vistos.has(r)) return;
+        vistos.add(r);
+        const dias = PLANO.map((rs, i) => rs.includes(r) ? DIAS_CURTO[i] : null).filter(Boolean).join(", ");
+        html += '<div class="grupo-sub"><h3>' + esc(r.nome) + " · " + r.hora + " — " + dias + "</h3>";
+        r.substituicoes.forEach((s, i) => {
+          html += '<div class="card"><div class="sub-titulo" style="margin-top:0">Substituição ' + (i + 1) + "</div>" + blocos(s.itens) + obs(s.obs) + "</div>";
+        });
+        html += "</div>";
+      });
+    });
+    app.innerHTML = html;
+  }
+
+  function renderTela() {
+    voltarBtn.hidden = tela === "plano";
+    tituloEl.textContent = tela === "plano" ? "Plano Alimentar" : "Substituições";
+    renderAbas();
+    tela === "plano" ? renderPlano() : renderSubstituicoes();
+    window.scrollTo({ top: 0 });
+  }
+  voltarBtn.addEventListener("click", () => history.back());
+  window.addEventListener("popstate", () => { tela = "plano"; renderTela(); });
+
+  // ---------- Deslizar para trocar de dia ----------
+  let x0 = null, y0 = null;
+  app.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  app.addEventListener("touchend", e => {
+    if (x0 === null || tela !== "plano") return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) trocarDia(diaAtual + (dx < 0 ? 1 : -1));
+    x0 = null;
+  });
+
+  renderTela();
+
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
