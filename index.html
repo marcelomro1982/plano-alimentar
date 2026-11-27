@@ -48,34 +48,7 @@
     background: none; border: 0; color: #fff; width: 44px; height: 44px; cursor: pointer;
     display: flex; align-items: center; justify-content: center;
   }
-  .voltar[hidden], .sino[hidden] { display: none; }
-  .sino {
-    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
-    background: none; border: 0; width: 44px; height: 44px; cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-  }
-  .sino .ponto {
-    position: absolute; top: 10px; right: 10px; width: 8px; height: 8px; border-radius: 50%;
-    background: #FFD43B; box-shadow: 0 0 0 2px var(--verde);
-  }
-  .sino .ponto[hidden] { display: none; }
-
-  /* Tela de lembretes */
-  .texto { line-height: 1.5; font-size: 14.5px; margin: 0 0 14px; }
-  .status { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-bottom: 14px; }
-  .status .bola { width: 10px; height: 10px; border-radius: 50%; background: #C9CDD0; }
-  .status.ok .bola { background: var(--verde); }
-  .passos { margin: 0 0 14px; padding-left: 20px; line-height: 1.55; font-size: 14px; }
-  .passos li { margin-bottom: 6px; }
-  .codigo {
-    width: 100%; min-height: 110px; font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
-    border: 1px solid var(--linha); border-radius: 4px; padding: 8px; resize: vertical; color: var(--texto); background: #FAFBFB;
-  }
-  .btn.secundario { background: #fff; color: var(--verde-escuro); box-shadow: inset 0 0 0 1.5px var(--verde); }
-  .lista-horarios { margin: 0; padding: 0; list-style: none; }
-  .lista-horarios li { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--linha); font-size: 14px; }
-  .lista-horarios li:last-child { border-bottom: 0; }
-  .aviso { background: #FFF8E1; border-radius: 6px; padding: 10px 12px; font-size: 13.5px; line-height: 1.45; margin-bottom: 14px; }
+  .voltar[hidden] { display: none; }
 
   /* Abas dos dias */
   .abas {
@@ -165,10 +138,6 @@
       <svg width="12" height="20" viewBox="0 0 12 20" fill="none"><path d="M10 2L2 10l8 8" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
     <h1 id="titulo">Plano Alimentar</h1>
-    <button class="sino" id="sino" aria-label="Lembretes">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
-      <span class="ponto" id="sinoPonto" hidden></span>
-    </button>
   </div>
   <nav class="abas" id="abas"></nav>
 </header>
@@ -338,130 +307,13 @@
 
   function renderTela() {
     voltarBtn.hidden = tela === "plano";
-    sinoBtn.hidden = tela !== "plano";
-    tituloEl.textContent = { plano: "Plano Alimentar", substituicoes: "Substituições", lembretes: "Lembretes" }[tela];
+    tituloEl.textContent = tela === "plano" ? "Plano Alimentar" : "Substituições";
     renderAbas();
-    if (tela === "plano") renderPlano();
-    else if (tela === "substituicoes") renderSubstituicoes();
-    else renderLembretes();
+    tela === "plano" ? renderPlano() : renderSubstituicoes();
     window.scrollTo({ top: 0 });
   }
   voltarBtn.addEventListener("click", () => history.back());
   window.addEventListener("popstate", () => { tela = "plano"; renderTela(); });
-
-  // ---------- Lembretes (notificações nos horários das refeições) ----------
-  // Chave pública VAPID — a privada fica guardada como segredo no GitHub (VAPID_PRIVATE_KEY)
-  const VAPID_PUBLICA = "BP9T5FnO8YWzjNp4hal46pzgZ7Apk1kktpEhs868rTHCmOzxS7Ey2nA_kdk_dXh1IlWnWaMkHVcZ6qmLAX5IeV8";
-  const sinoBtn = document.getElementById("sino");
-  const sinoPonto = document.getElementById("sinoPonto");
-  const ehIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  const instalado = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-  const temSuporte = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
-
-  function chaveParaBytes(b64) {
-    const p = "=".repeat((4 - b64.length % 4) % 4);
-    const bin = atob((b64 + p).replace(/-/g, "+").replace(/_/g, "/"));
-    return Uint8Array.from(bin, c => c.charCodeAt(0));
-  }
-  async function assinaturaAtual() {
-    if (!temSuporte) return null;
-    try { return await (await navigator.serviceWorker.ready).pushManager.getSubscription(); } catch (e) { return null; }
-  }
-  function atualizarSino() {
-    sinoPonto.hidden = !temSuporte || Notification.permission === "granted";
-  }
-  sinoBtn.addEventListener("click", () => {
-    tela = "lembretes";
-    history.pushState({ tela }, "");
-    renderTela();
-  });
-
-  async function renderLembretes() {
-    const permitido = temSuporte && Notification.permission === "granted";
-    const sub = permitido ? await assinaturaAtual() : null;
-    let html = '<div class="topo"><h2>Lembretes das refeições</h2></div>';
-
-    if (!temSuporte) {
-      html += '<div class="aviso">' + (ehIOS && !instalado
-        ? "No iPhone, as notificações só funcionam com o app instalado. Toque em <b>Compartilhar</b> → <b>Adicionar à Tela de Início</b>, abra o app pelo ícone e volte aqui."
-        : "Este navegador não permite notificações. Use o Chrome (Android) ou o app instalado na Tela de Início (iPhone).") + "</div>";
-    } else if (Notification.permission === "denied") {
-      html += '<div class="aviso">As notificações foram bloqueadas. Libere nas configurações do celular (Notificações → Plano Alimentar / navegador) e volte aqui.</div>';
-    } else if (!sub) {
-      html += '<div class="status"><span class="bola"></span>Lembretes desativados</div>';
-      html += '<p class="texto">Receba uma notificação no celular quando chegar a hora de cada refeição — mesmo com o app fechado.</p>';
-      html += '<button class="btn" id="ativar">Ativar lembretes</button>';
-    } else {
-      const codigo = JSON.stringify(sub);
-      html += '<div class="status ok"><span class="bola"></span>Lembretes ativados neste aparelho</div>';
-      html += '<p class="texto">Último passo (só uma vez): envie o código abaixo para o GitHub, para o servidor saber para onde mandar os avisos.</p>';
-      html += '<textarea class="codigo" id="codigo" readonly>' + esc(codigo) + "</textarea>";
-      html += '<button class="btn" id="copiar">Copiar código</button>';
-      html += '<ol class="passos">' +
-        "<li>Abra <b>github.com/baxada1marcelo-alt/plano-alimentar</b> → <b>Settings</b> → <b>Secrets and variables</b> → <b>Actions</b>.</li>" +
-        "<li>Clique em <b>New repository secret</b>.</li>" +
-        "<li>Nome: <b>PUSH_SUBSCRIPTIONS</b> — Valor: cole o código. Salve.</li>" +
-        "</ol>";
-      html += '<button class="btn secundario" id="testar">Enviar notificação de teste</button>';
-      html += '<button class="btn secundario" id="desativar" style="margin-top:10px">Desativar lembretes</button>';
-    }
-
-    const refeicoes = PLANO[hoje.getDay()];
-    html += '<div class="topo" style="margin-top:28px"><h2>Horários de hoje</h2></div><div class="card"><ul class="lista-horarios">' +
-      refeicoes.map(r => "<li><span>" + esc(r.nome) + "</span><b>" + r.hora + "</b></li>").join("") + "</ul></div>";
-    if (tela === "lembretes") app.innerHTML = html;
-  }
-
-  app.addEventListener("click", async e => {
-    if (tela !== "lembretes") return;
-    const id = e.target.id;
-    if (id === "ativar") {
-      const perm = await Notification.requestPermission();
-      if (perm === "granted") {
-        try {
-          const reg = await navigator.serviceWorker.ready;
-          await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveParaBytes(VAPID_PUBLICA) });
-          toast("Lembretes ativados!");
-          agendarLocais();
-        } catch (err) { toast("Não foi possível ativar: " + err.message); }
-      }
-      atualizarSino();
-      renderLembretes();
-    } else if (id === "copiar") {
-      const t = document.getElementById("codigo");
-      try { await navigator.clipboard.writeText(t.value); } catch (err) { t.select(); document.execCommand("copy"); }
-      toast("Código copiado!");
-    } else if (id === "testar") {
-      const reg = await navigator.serviceWorker.ready;
-      reg.showNotification("Hora da refeição 🍽️", { body: "Assim vai chegar o aviso de cada refeição.", icon: "icon-192.png", badge: "icon-192.png", tag: "teste" });
-    } else if (id === "desativar") {
-      const sub = await assinaturaAtual();
-      if (sub) await sub.unsubscribe();
-      toast("Lembretes desativados neste aparelho");
-      renderLembretes();
-    }
-  });
-
-  // Enquanto o app está aberto, também agenda os avisos de hoje direto no aparelho.
-  // A "tag" é a mesma usada pelo servidor, então o aviso nunca aparece duplicado.
-  const timers = [];
-  function agendarLocais() {
-    timers.splice(0).forEach(clearTimeout);
-    if (!temSuporte || Notification.permission !== "granted") return;
-    const agora = new Date();
-    const data = dataDoDia(agora.getDay());
-    PLANO[agora.getDay()].forEach(r => {
-      const [h, m] = r.hora.split(":").map(Number);
-      const quando = new Date(agora); quando.setHours(h, m, 0, 0);
-      const falta = quando - agora;
-      if (falta <= 0 || falta > 24 * 3600e3) return;
-      timers.push(setTimeout(async () => {
-        const reg = await navigator.serviceWorker.ready;
-        const n = notificacaoDaRefeicao(r, data);
-        reg.showNotification(n.title, n.options);
-      }, falta));
-    });
-  }
 
   // ---------- Deslizar para trocar de dia ----------
   let x0 = null, y0 = null;
@@ -474,9 +326,6 @@
   });
 
   renderTela();
-  atualizarSino();
-  agendarLocais();
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) agendarLocais(); });
 
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
